@@ -73,3 +73,36 @@ Result details container
   }
 }
 ```
+
+## Alfred Themes
+
+Alfred themes can be used as-is. Copy an `.alfredappearance` file into the
+themes directory (`~/.dext/plugins/`) and set its file name as the `theme`
+in `config.json`:
+
+```json
+{
+  "theme": "Dracula.alfredappearance"
+}
+```
+
+The extension may be omitted (`"Dracula"`), and `theme` may point directly
+at the file or at a directory containing one. Alfred themes do not follow
+CSS specifications, so on load they are mapped over to the options above:
+
+| Alfred (`alfredtheme`)          | Dext            |
+| ------------------------------- | --------------- |
+| `window.color`                  | `window.backgroundColor` (and `resultDetails.backgroundColor`) |
+| `window.width`, `window.roundness` | `window.width`, `window.borderRadius` |
+| `search.background`             | `searchBase.backgroundColor` |
+| `separator.color` / `separator.thickness` | `searchBase.borderBottomColor` / `borderBottomWidth` |
+| `search.text`                   | `search`          |
+| `result.backgroundSelected` and `result.text.colorSelected` | `resultActive` |
+| `result.text`                   | `result` (color) and `resultTitle` |
+| `result.subtext`                | `resultSubtitle`  |
+
+Alfred colors are 8-digit hex values (`#RRGGBBAA`); the alpha channel is
+converted to CSS `rgba(...)`. Alfred font names such as `System Light`
+are mapped to a system font stack with the matching `fontWeight`. Alfred
+options with no Dext equivalent (such as window blur and the scrollbar)
+are ignored.

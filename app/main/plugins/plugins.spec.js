@@ -35,6 +35,14 @@ describe('core plugins', () => {
     expect(plugins.isCorePlugin(directory)).not.toBe(true);
   });
 
+  it('should treat an alfred theme file as a theme, not a plugin', () => {
+    const directory = path.resolve(
+      utils.paths.PLUGIN_PATH,
+      'Dracula.alfredappearance'
+    );
+    expect(plugins.isPluginATheme(directory)).toBe(true);
+  });
+
   it('should load all core plugins', async () => {
     // eslint-disable-next-line global-require
     require('conf').__setStoreData('plugins', [

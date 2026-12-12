@@ -69,6 +69,10 @@ exports.isCorePlugin = directory => {
  * @return {Boolean} - True if it is a theme
  */
 exports.isPluginATheme = directory => {
+  // Alfred themes are single `.alfredappearance` JSON files, not plugins
+  if (path.extname(directory) === '.alfredappearance') {
+    return true;
+  }
   try {
     // eslint-disable-next-line global-require, import/no-dynamic-require
     const pkg = require(path.resolve(directory, 'package.json'));
