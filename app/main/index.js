@@ -42,6 +42,12 @@ const {
 } = require('../constants');
 const Config = require('./utils/conf');
 const { debounce, hasOwnProp, getOwnProp } = require('./utils/helpers');
+const {
+  isSupportedPlatform,
+  setOpenAtLogin,
+  syncOpenAtLogin,
+  wasOpenedAsHidden,
+} = require('./utils/auto-launch');
 
 const { PLUGIN_PATH } = utils.paths;
 const {
@@ -122,13 +128,17 @@ const handleWindowResize = (evt, { width, height }) => {
  * Loads the theme when the finish has finished loading
  *
  * @param {Object} theme
+ * @param {Boolean} shouldShowWindow - False when Dext was opened as a
+ * hidden login item, so it stays in the tray until toggled
  */
-const handleDidFinishLoad = theme => {
+const handleDidFinishLoad = (theme, shouldShowWindow = true) => {
   if (theme) {
     win.webContents.send(IPC_LOAD_THEME, theme);
   }
   // initial window display
-  win.show();
+  if (shouldShowWindow) {
+    win.show();
+  }
 };
 
 /**
@@ -259,23 +269,47 @@ const createWindow = theme => {
 };
 
 // create the Context Menu for the Tray
-const contextMenu = Menu.buildFromTemplate([
-  {
-    label: 'Toggle Dext',
-    type: 'normal',
-    click: () => {
-      toggleMainWindow();
+const buildContextMenu = () => {
+  const template = [
+    {
+      label: 'Toggle Dext',
+      type: 'normal',
+      click: () => {
+        toggleMainWindow();
+      },
     },
-  },
-  { type: 'separator' },
-  {
-    label: 'Quit',
-    type: 'normal',
-    click: () => {
-      app.quit();
-    },
-  },
-]);
+  ];
+  // login item settings are only supported on macOS and Windows
+  if (isSupportedPlatform()) {
+    template.push(
+      { type: 'separator' },
+      {
+        label: 'Open at Login',
+        type: 'checkbox',
+        checked: Boolean(config.get('openAtLogin')),
+        click: menuItem => {
+          const openAtLogin = Boolean(menuItem.checked);
+          config.set('openAtLogin', openAtLogin);
+          setOpenAtLogin(app, openAtLogin);
+          if (tray) {
+            tray.setContextMenu(buildContextMenu());
+          }
+        },
+      }
+    );
+  }
+  template.push(
+    { type: 'separator' },
+    {
+      label: 'Quit',
+      type: 'normal',
+      click: () => {
+        app.quit();
+      },
+    }
+  );
+  return Menu.buildFromTemplate(template);
+};
 
 const registerIpcListeners = ({ plugins, registeredWindow }) => {
   // expand and collapse window based on the results
@@ -326,7 +360,10 @@ const onAppReady = () => {
     )
   );
 
-  tray.setContextMenu(contextMenu);
+  // apply (or adopt) the open-at-login setting before building the
+  // tray menu, so its checkbox reflects the effective state
+  syncOpenAtLogin(app, config);
+  tray.setContextMenu(buildContextMenu());
 
   // loads the theme
   const t = config.get('theme') || '';
@@ -375,10 +412,10 @@ const onAppReady = () => {
         win.webContents.send(IPC_WINDOW_HIDE);
       });
       win.on('blur', hideWindow);
-      win.webContents.on(
-        'did-finish-load',
-        handleDidFinishLoad.bind(this, theme)
-      );
+      win.webContents.on('did-finish-load', () => {
+        // stay hidden in the tray when opened as a login item
+        handleDidFinishLoad(theme, !wasOpenedAsHidden(app));
+      });
       // register global shortcuts
       globalShortcut.register(config.get('hotKey'), toggleMainWindow);
       return win;

@@ -52,6 +52,12 @@ Each item may have it's own action. You can execute an item by double-clicking o
 
 Type `?`
 
+### Start Dext at Login (macOS)
+
+To launch Dext automatically when you log in to your Mac, right-click (or control-click) the Dext tray icon in the menu bar and check **Open at Login**. Dext will then start hidden in the tray at login; toggle it with <kbd>alt</kbd> + <kbd>space</kbd> as usual. Uncheck the menu item to stop it from launching at login.
+
+You can also add Dext manually in macOS: open **System Preferences > Users & Groups > Login Items**, click <kbd>+</kbd>, and select `Dext.app`. Alternatively, set `"openAtLogin": true` in `~/.dext/config.json` (see [Configuring](#configuring) below) and restart Dext.
+
 ## Dext Package Manager
 
 [Dext Package Manager (`dpm`)](https://github.com/DextApp/dext-cli) is available to download separately. `dpm` can be used to easily install and configure your **_Dext_** instance. Please refer to the docs over at the [`dpm`](https://github.com/DextApp/dext-cli) repository for more information.
